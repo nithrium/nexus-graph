@@ -5,8 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nexus-graph.duckdns.org"><b>🌐 Live Website: nexus-graph.duckdns.org</b></a> •
-  <a href="https://nexus-graph-rho.vercel.app"><b>▲ Vercel Mirror</b></a>
+  <a href="https://nexus-graph.duckdns.org"><b>🌐 Live Website: nexus-graph.duckdns.org</b></a>
 </p>
 
 <p align="center">
@@ -254,7 +253,7 @@ This project is licensed under the MIT License.
 
 ## 👥 Project Details &amp; Team
 
-- **Live Production Website:** [https://nexus-graph.duckdns.org](https://nexus-graph.duckdns.org) ([Vercel Mirror](https://nexus-graph-rho.vercel.app))
+- **Live Production Website:** [https://nexus-graph.duckdns.org](https://nexus-graph.duckdns.org)
 - **Author:** Nitin Mahadev B K ([`nithrium`](https://github.com/nithrium))
 - **Institution:** Vidyavardhaka College of Engineering (VVCE) — Computer Science &amp; Engineering
 - **Subject:** Data Structures (DS) — Social Network Friend Suggestion &amp; Graph Traversal

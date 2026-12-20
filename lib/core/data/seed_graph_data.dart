@@ -32,7 +32,7 @@ class SeedGraphData {
       GraphUser(id: 'c4', handle: 'aditya_bridge', displayName: 'Aditya Rao', roleTitle: 'Hackathon Host', community: 'Bridge Node', interests: ['Product', 'Design', 'DSA'], avatarHue: 45, posX: 0.50, posY: 0.48),
       GraphUser(id: 'c5', handle: 'maya_ux', displayName: 'Maya Kulkarni', roleTitle: 'Design Lead', community: 'Design Studio', interests: ['UI/UX', '3D', 'Motion'], avatarHue: 320, posX: 0.72, posY: 0.32),
       GraphUser(id: 'c6', handle: 'sanjay_web', displayName: 'Sanjay Verma', roleTitle: 'WebGL Dev', community: 'Design Studio', interests: ['Shaders', 'Three.js', 'Flutter'], avatarHue: 165, posX: 0.82, posY: 0.52),
-      GraphUser(id: 'c7', handle: 'riya_cloud', displayName: 'Riya Nair', roleTitle: 'Cloud Lead', community: 'Design Studio', interests: ['Supabase', 'Vercel', 'Go'], avatarHue: 145, posX: 0.68, posY: 0.68),
+      GraphUser(id: 'c7', handle: 'riya_cloud', displayName: 'Riya Nair', roleTitle: 'Cloud Lead', community: 'Design Studio', interests: ['Postgres', 'Cloud', 'Go'], avatarHue: 145, posX: 0.68, posY: 0.68),
       GraphUser(id: 'c8', handle: 'varun_sec', displayName: 'Varun Bhat', roleTitle: 'CTF Captain', community: 'Cyber Guild', interests: ['Crypto', 'Network', 'Linux'], avatarHue: 15, posX: 0.50, posY: 0.18),
     ];
 
@@ -76,7 +76,7 @@ class SeedGraphData {
         GraphUser(id: '00000000-0000-0000-0000-000000000015', handle: 'nikhil_t', displayName: 'Nikhil Tiwari', roleTitle: 'Database Internals', community: 'Cloud & Data', interests: ['B-Trees', 'WAL', 'Postgres'], avatarHue: 250, posX: 0.42, posY: 0.72),
         GraphUser(id: '00000000-0000-0000-0000-000000000016', handle: 'zoya_a', displayName: 'Zoya Ahmed', roleTitle: 'Creative Technologist', community: 'Mobile & Design', interests: ['AR', 'Flutter', 'Generative Art'], avatarHue: 300, posX: 0.88, posY: 0.36),
         GraphUser(id: '00000000-0000-0000-0000-000000000017', handle: 'siddharth', displayName: 'Siddharth Hegde', roleTitle: 'Network Analyst', community: 'Cyber & Infra', interests: ['BGP', 'Packet Flow', 'Graph'], avatarHue: 15, posX: 0.10, posY: 0.62),
-        GraphUser(id: '00000000-0000-0000-0000-000000000018', handle: 'kavya_l', displayName: 'Kavya Lokesh', roleTitle: 'Full-Stack Lead', community: 'Mobile & Design', interests: ['TypeScript', 'Supabase', 'Vercel'], avatarHue: 170, posX: 0.62, posY: 0.14),
+        GraphUser(id: '00000000-0000-0000-0000-000000000018', handle: 'kavya_l', displayName: 'Kavya Lokesh', roleTitle: 'Full-Stack Lead', community: 'Mobile & Design', interests: ['TypeScript', 'Postgres', 'Cloud'], avatarHue: 170, posX: 0.62, posY: 0.14),
       ];
 
   static List<GraphEdge> _defaultEdges() => const [
