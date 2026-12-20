@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/data/seed_graph_data.dart';
 import '../../core/graph/graph_ds_engine.dart';
+import '../../core/graph/graph_layout_engine.dart';
 import '../../core/models/graph_models.dart';
 import '../../core/services/graph_repository.dart';
 import '../../core/theme/nexus_theme.dart';
@@ -39,6 +40,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   String _sourceUserId = '';
   String? _targetUserId;
   bool _pickingTargetMode = false;
+  bool _isGraphFullScreen = false;
 
   TraversalResult? _result;
   int _stepIndex = 0;
@@ -91,6 +93,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     setState(() {
       _users = payload.users.map((u) => GraphUser.fromJson(u.toJson())).toList();
       _edges = List.from(payload.edges);
+      GraphLayoutEngine.autoAlign(_users, _edges);
       _isLiveSupabase = payload.isLiveSupabase;
       _loadError = payload.errorMessage;
       _activePresetName =
@@ -194,6 +197,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
 
       setState(() {
         _users.add(created);
+        GraphLayoutEngine.autoAlign(_users, _edges);
         if (_sourceUserId.isEmpty) _sourceUserId = created.id;
       });
       _rebuildAndRunTraversal();
@@ -373,6 +377,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
       );
       setState(() {
         _edges.add(created);
+        GraphLayoutEngine.autoAlign(_users, _edges);
       });
       _rebuildAndRunTraversal(autoPlay: true);
     } catch (e) {
@@ -419,8 +424,24 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
+              children: _isGraphFullScreen
+                  ? [
+                      Expanded(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: NexusColors.obsidian,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: NexusColors.borderSubtle),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: _buildGraphCanvas(currentStep, topSuggestionIds),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildPlaybackHud(currentStep),
+                    ]
+                  : [
+                      _buildHeader(),
                 if (_loadError != null) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -1039,46 +1060,62 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
               border: Border.all(color: NexusColors.borderSubtle),
             ),
             clipBehavior: Clip.antiAlias,
-            child: InteractiveGraphCanvas(
-              users: _users,
-              edges: _edges,
-              sourceUserId: _sourceUserId,
-              targetUserId: _targetUserId,
-              currentStep: currentStep,
-              shortestPath: _result?.shortestPath ?? const [],
-              topSuggestionIds: topSuggestionIds,
-              pickingTargetMode: _pickingTargetMode,
-              onNodeSelected: (nodeId) {
-                if (_pickingTargetMode) {
-                  if (nodeId == _sourceUserId) return;
-                  setState(() {
-                    _targetUserId = nodeId;
-                    _pickingTargetMode = false;
-                  });
-                } else {
-                  setState(() {
-                    _sourceUserId = nodeId;
-                    if (_targetUserId == nodeId) _targetUserId = null;
-                  });
-                }
-                _rebuildAndRunTraversal(autoPlay: true);
-              },
-              onNodeMoved: (nodeId, nx, ny) {
-                setState(() {
-                  final idx = _users.indexWhere((u) => u.id == nodeId);
-                  if (idx != -1) {
-                    _users[idx].posX = nx;
-                    _users[idx].posY = ny;
-                  }
-                });
-              },
-            ),
+            child: _buildGraphCanvas(currentStep, topSuggestionIds),
           ),
         ),
         const SizedBox(height: 10),
         // Playback & Data Structure State HUD
         _buildPlaybackHud(currentStep),
       ],
+    );
+  }
+
+  Widget _buildGraphCanvas(
+    TraversalStep? currentStep,
+    Set<String> topSuggestionIds,
+  ) {
+    return InteractiveGraphCanvas(
+      users: _users,
+      edges: _edges,
+      sourceUserId: _sourceUserId,
+      targetUserId: _targetUserId,
+      currentStep: currentStep,
+      shortestPath: _result?.shortestPath ?? const [],
+      topSuggestionIds: topSuggestionIds,
+      pickingTargetMode: _pickingTargetMode,
+      isFullScreen: _isGraphFullScreen,
+      onToggleFullScreen: () {
+        setState(() => _isGraphFullScreen = !_isGraphFullScreen);
+      },
+      onAutoAlign: () {
+        setState(() {
+          GraphLayoutEngine.autoAlign(_users, _edges);
+        });
+      },
+      onNodeSelected: (nodeId) {
+        if (_pickingTargetMode) {
+          if (nodeId == _sourceUserId) return;
+          setState(() {
+            _targetUserId = nodeId;
+            _pickingTargetMode = false;
+          });
+        } else {
+          setState(() {
+            _sourceUserId = nodeId;
+            if (_targetUserId == nodeId) _targetUserId = null;
+          });
+        }
+        _rebuildAndRunTraversal(autoPlay: true);
+      },
+      onNodeMoved: (nodeId, nx, ny) {
+        setState(() {
+          final idx = _users.indexWhere((u) => u.id == nodeId);
+          if (idx != -1) {
+            _users[idx].posX = nx;
+            _users[idx].posY = ny;
+          }
+        });
+      },
     );
   }
 

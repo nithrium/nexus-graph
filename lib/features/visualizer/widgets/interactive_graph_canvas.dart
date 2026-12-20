@@ -13,6 +13,9 @@ class InteractiveGraphCanvas extends StatefulWidget {
   final List<String> shortestPath;
   final Set<String> topSuggestionIds;
   final bool pickingTargetMode;
+  final bool isFullScreen;
+  final VoidCallback? onToggleFullScreen;
+  final VoidCallback? onAutoAlign;
   final ValueChanged<String> onNodeSelected;
   final void Function(String userId, double x, double y) onNodeMoved;
 
@@ -26,6 +29,9 @@ class InteractiveGraphCanvas extends StatefulWidget {
     required this.shortestPath,
     required this.topSuggestionIds,
     required this.pickingTargetMode,
+    this.isFullScreen = false,
+    this.onToggleFullScreen,
+    this.onAutoAlign,
     required this.onNodeSelected,
     required this.onNodeMoved,
   });
@@ -100,8 +106,8 @@ class _InteractiveGraphCanvasState extends State<InteractiveGraphCanvas>
             onPanUpdate: (details) {
               final id = _draggingNodeId;
               if (id == null) return;
-              final nx = (details.localPosition.dx / size.width).clamp(0.06, 0.94);
-              final ny = (details.localPosition.dy / size.height).clamp(0.08, 0.92);
+              final nx = (details.localPosition.dx / size.width).clamp(0.08, 0.92);
+              final ny = (details.localPosition.dy / size.height).clamp(0.15, 0.85);
               widget.onNodeMoved(id, nx, ny);
             },
             onPanEnd: (_) => setState(() => _draggingNodeId = null),
@@ -139,13 +145,71 @@ class _InteractiveGraphCanvasState extends State<InteractiveGraphCanvas>
                 Positioned(
                   top: 14,
                   left: 14,
-                  child: _GraphLegend(pickingTarget: widget.pickingTargetMode),
+                  right: 110,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: _GraphLegend(pickingTarget: widget.pickingTargetMode),
+                  ),
+                ),
+                // Top-right Auto-Align & Fullscreen View controls
+                Positioned(
+                  top: 14,
+                  right: 14,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.onAutoAlign != null)
+                        _canvasIconButton(
+                          icon: Icons.auto_fix_high_rounded,
+                          tooltip: 'Auto-Align Nodes',
+                          onTap: widget.onAutoAlign!,
+                        ),
+                      if (widget.onToggleFullScreen != null) ...[
+                        const SizedBox(width: 8),
+                        _canvasIconButton(
+                          icon: widget.isFullScreen
+                              ? Icons.fullscreen_exit_rounded
+                              : Icons.fullscreen_rounded,
+                          tooltip: widget.isFullScreen
+                              ? 'Exit Full Screen'
+                              : 'Full Screen View',
+                          onTap: widget.onToggleFullScreen!,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+  Widget _canvasIconButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: NexusColors.obsidian.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: NexusColors.borderSubtle),
+            ),
+            child: Icon(icon, color: NexusColors.cyan, size: 20),
+          ),
+        ),
+      ),
     );
   }
 }
