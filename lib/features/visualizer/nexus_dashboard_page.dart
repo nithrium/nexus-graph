@@ -462,47 +462,48 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              PopupMenuButton<String>(
-                color: NexusColors.cardDark,
-                onSelected: (val) {
-                  if (val == 'default') {
-                    _loadPreset(SeedGraphData.defaultNetwork());
-                  } else {
-                    _loadPreset(SeedGraphData.campusBridgeNetwork());
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'default',
-                    child: Text('Tech & Research Network (18 Nodes)'),
-                  ),
-                  PopupMenuItem(
-                    value: 'campus',
-                    child: Text('Campus Bridge Graph (8 Nodes)'),
-                  ),
-                ],
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: NexusColors.cardDark,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: NexusColors.borderSubtle),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.hub_outlined, size: 15, color: NexusColors.cyan),
-                      const SizedBox(width: 6),
-                      Text(
-                        _activePresetName,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.expand_more, size: 16, color: NexusColors.textSecondary),
-                    ],
+              if (!_isLiveSupabase)
+                PopupMenuButton<String>(
+                  color: NexusColors.cardDark,
+                  onSelected: (val) {
+                    if (val == 'default') {
+                      _loadPreset(SeedGraphData.defaultNetwork());
+                    } else {
+                      _loadPreset(SeedGraphData.campusBridgeNetwork());
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'default',
+                      child: Text('Tech & Research Network (18 Nodes)'),
+                    ),
+                    PopupMenuItem(
+                      value: 'campus',
+                      child: Text('Campus Bridge Graph (8 Nodes)'),
+                    ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: NexusColors.cardDark,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: NexusColors.borderSubtle),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.hub_outlined, size: 15, color: NexusColors.cyan),
+                        const SizedBox(width: 6),
+                        Text(
+                          _activePresetName,
+                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.expand_more, size: 16, color: NexusColors.textSecondary),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               _actionButton(
                 label: 'Sync DB',
                 color: NexusColors.sky,
