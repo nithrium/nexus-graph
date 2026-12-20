@@ -308,16 +308,33 @@ class _GraphPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(p1, p2, linePaint);
 
+      // Animated travelling energy pulse along shortest / active path
+      if (isShortest || isActive) {
+        final travel = Offset.lerp(p1, p2, pulseValue)!;
+        canvas.drawCircle(
+          travel,
+          4.2,
+          Paint()
+            ..color = Colors.white
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        );
+        canvas.drawCircle(
+          travel,
+          2.6,
+          Paint()..color = isActive ? NexusColors.amber : NexusColors.emerald,
+        );
+      }
+
       // Weight pill on highlighted or hovered edges
       if (isShortest || isActive || isHovered) {
         final mid = Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2);
-        final pillPaint = Paint()..color = NexusColors.obsidian.withValues(alpha: 0.9);
-        canvas.drawCircle(mid, 10, pillPaint);
+        final pillPaint = Paint()..color = NexusColors.obsidian.withValues(alpha: 0.92);
+        canvas.drawCircle(mid, 11, pillPaint);
         final borderPaint = Paint()
           ..color = edgeColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2;
-        canvas.drawCircle(mid, 10, borderPaint);
+          ..strokeWidth = 1.4;
+        canvas.drawCircle(mid, 11, borderPaint);
 
         final tp = TextPainter(
           text: TextSpan(

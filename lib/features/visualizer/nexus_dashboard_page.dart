@@ -786,56 +786,57 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
           ),
           child: Column(
             children: [
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: TraversalAlgorithm.values.map((algo) {
+              LayoutBuilder(
+                builder: (context, algoConstraints) {
+                  final useRow = algoConstraints.maxWidth >= 680;
+                  final algoCards = TraversalAlgorithm.values.map((algo) {
                     final selected = _algorithm == algo;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        onTap: () {
-                          setState(() => _algorithm = algo);
-                          _rebuildAndRunTraversal(autoPlay: true);
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? NexusColors.cyan.withValues(alpha: 0.14)
-                                : NexusColors.cardDark,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: selected ? NexusColors.cyan : NexusColors.borderSubtle,
-                              width: selected ? 1.5 : 1,
-                            ),
+                    final card = InkWell(
+                      onTap: () {
+                        setState(() => _algorithm = algo);
+                        _rebuildAndRunTraversal(autoPlay: true);
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? NexusColors.cyan.withValues(alpha: 0.14)
+                              : NexusColors.cardDark,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: selected ? NexusColors.cyan : NexusColors.borderSubtle,
+                            width: selected ? 1.5 : 1,
                           ),
-                          child: Row(
-                            children: [
-                              NexusIcon(
-                                assetPath: algo.iconAsset,
-                                size: 32,
-                                glowColor: selected ? NexusColors.cyan : NexusColors.violet,
-                                borderRadius: 9,
-                              ),
-                              const SizedBox(width: 10),
-                              Column(
+                        ),
+                        child: Row(
+                          children: [
+                            NexusIcon(
+                              assetPath: algo.iconAsset,
+                              size: 30,
+                              glowColor: selected ? NexusColors.cyan : NexusColors.violet,
+                              borderRadius: 9,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     algo.label,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: selected
                                           ? NexusColors.textPrimary
                                           : NexusColors.textSecondary,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
+                                      fontSize: 12,
                                     ),
                                   ),
                                   Text(
-                                    algo.dataStructure,
+                                    algo.complexity,
+                                    overflow: TextOverflow.ellipsis,
                                     style: NexusTheme.mono(
                                       10,
                                       color: selected
@@ -845,13 +846,31 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
-                  }).toList(),
-                ),
+                    return useRow
+                        ? Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: algo == TraversalAlgorithm.values.last ? 0 : 8,
+                              ),
+                              child: card,
+                            ),
+                          )
+                        : SizedBox(width: 195, child: Padding(padding: const EdgeInsets.only(right: 8), child: card));
+                  }).toList();
+
+                  if (useRow) {
+                    return Row(children: algoCards);
+                  }
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: algoCards),
+                  );
+                },
               ),
               const SizedBox(height: 10),
               Row(
