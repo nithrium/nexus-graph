@@ -49,7 +49,7 @@ class DsInspectorSheet extends StatelessWidget {
                             style: NexusTheme.display(18),
                           ),
                           const Text(
-                            'Live Adjacency List, Adjacency Matrix, and Supabase Recursive CTE SQL',
+                            'Live Adjacency List, Adjacency Matrix, and Recursive CTE SQL',
                             style: TextStyle(color: NexusColors.textSecondary, fontSize: 12),
                           ),
                         ],
@@ -236,7 +236,7 @@ class _AdjacencyMatrixTab extends StatelessWidget {
 class _SqlAndComplexityTab extends StatelessWidget {
   const _SqlAndComplexityTab();
 
-  static const _sqlSnippet = '''-- Recursive CTE BFS Friend Suggestion RPC in supabase_schema.sql
+  static const _sqlSnippet = '''-- Recursive CTE BFS Friend Suggestion RPC
 with recursive undirected_edges as (
   select user_a as src, user_b as dst from public.friendships
   union all
@@ -265,7 +265,7 @@ select * from bfs_traversal where depth > 1;''';
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Supabase PostgreSQL Recursive CTE', style: NexusTheme.display(14)),
+            Text('PostgreSQL Recursive CTE', style: NexusTheme.display(14)),
             TextButton.icon(
               onPressed: () {
                 Clipboard.setData(const ClipboardData(text: _sqlSnippet));

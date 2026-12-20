@@ -32,7 +32,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   bool _isLoading = true;
   bool _isLiveSupabase = false;
   String? _loadError;
-  String _activePresetName = 'Live Supabase Network';
+  String _activePresetName = 'Live Cloud Network';
 
   TraversalAlgorithm _algorithm = TraversalAlgorithm.bfs;
   String _sourceUserId = '';
@@ -69,7 +69,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
       _isLiveSupabase = payload.isLiveSupabase;
       _loadError = payload.errorMessage;
       _activePresetName =
-          payload.isLiveSupabase ? 'Live Supabase Network' : 'Local DS Sandbox';
+          payload.isLiveSupabase ? 'Live Cloud Network' : 'Local DS Sandbox';
       if (!_users.any((u) => u.id == _sourceUserId)) {
         _sourceUserId = _users.isNotEmpty ? _users.first.id : '';
       }
@@ -173,7 +173,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save user to Supabase: $e')),
+          SnackBar(content: Text('Failed to save user: $e')),
         );
       }
     }
@@ -259,7 +259,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save friendship to Supabase: $e')),
+          SnackBar(content: Text('Failed to save friendship: $e')),
         );
       }
     }
@@ -456,7 +456,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                           ),
                         ),
                         child: Text(
-                          _isLiveSupabase ? 'SUPABASE LIVE' : 'LOCAL DS SANDBOX',
+                          _isLiveSupabase ? 'LIVE NETWORK' : 'LOCAL DS SANDBOX',
                           style: NexusTheme.mono(
                             10,
                             color: _isLiveSupabase

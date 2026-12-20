@@ -37,7 +37,7 @@ class HowFriendsConnectDialog extends StatelessWidget {
                         children: [
                           Text('How Friends Connect', style: NexusTheme.display(20)),
                           const Text(
-                            'Real-time Supabase PostgreSQL + Graph Traversal Flow',
+                            'Real-time PostgreSQL + Graph Traversal Flow',
                             style: TextStyle(color: NexusColors.textSecondary, fontSize: 12.5),
                           ),
                         ],
@@ -54,7 +54,7 @@ class HowFriendsConnectDialog extends StatelessWidget {
                   step: '01',
                   title: 'Join the Network (+ Add Node)',
                   body:
-                      'Each user is stored as a real vertex in Supabase `public.graph_users` with their name, role, community, and interests. Click "+ Add Node" to add yourself or a friend.',
+                      'Each user is stored as a real vertex in `public.graph_users` with their name, role, community, and interests. Click "+ Add Node" to add yourself or a friend.',
                   color: NexusColors.cyan,
                 ),
                 const SizedBox(height: 10),

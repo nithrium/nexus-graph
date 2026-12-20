@@ -64,7 +64,7 @@ class GraphRepository {
         users: const [],
         edges: const [],
         isLiveSupabase: true,
-        errorMessage: 'Failed to load live Supabase data: $e',
+        errorMessage: 'Failed to load live database: $e',
       );
     }
   }
