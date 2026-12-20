@@ -32,6 +32,7 @@ class SuggestionsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final suggestions = result?.suggestions ?? const <FriendSuggestion>[];
     final sourceId = sourceUser?.id ?? '';
+    final canConnectFromSource = ownedNodeIds.contains(sourceId);
     final directEdges = edges
         .where((e) => e.userA == sourceId || e.userB == sourceId)
         .toList();
@@ -114,14 +115,16 @@ class SuggestionsPanel extends StatelessWidget {
                             final s = suggestions[index];
                             return _SuggestionCard(
                               rank: index + 1,
+                              sourceUser: sourceUser,
                               suggestion: s,
                               usersById: usersById,
+                              canConnect: canConnectFromSource,
                               onConnect: () => onConnectFriend(s.user.id),
                               onInspectPath: () => onInspectPathTarget(s.user.id),
                             );
                           },
                         ),
-                  // Tab 2: Direct 1-Hop Friends from Supabase friendships
+                  // Tab 2: Direct 1-Hop Friends
                   directEdges.isEmpty
                       ? const Center(
                           child: Padding(
@@ -265,15 +268,19 @@ class _DirectFriendCard extends StatelessWidget {
 
 class _SuggestionCard extends StatelessWidget {
   final int rank;
+  final GraphUser? sourceUser;
   final FriendSuggestion suggestion;
   final Map<String, GraphUser> usersById;
+  final bool canConnect;
   final VoidCallback onConnect;
   final VoidCallback onInspectPath;
 
   const _SuggestionCard({
     required this.rank,
+    required this.sourceUser,
     required this.suggestion,
     required this.usersById,
+    required this.canConnect,
     required this.onConnect,
     required this.onInspectPath,
   });
@@ -284,14 +291,20 @@ class _SuggestionCard extends StatelessWidget {
     final accent = HSLColor.fromAHSL(1, user.avatarHue.toDouble(), 0.78, 0.56).toColor();
     final isTop = rank == 1;
 
-    final pathNames = suggestion.shortestPathIds
-        .map((id) => usersById[id]?.displayName.split(' ').first ?? '?')
-        .join(' → ');
+    final sourceInterests =
+        sourceUser?.interests.map((e) => e.toLowerCase()).toSet() ?? const <String>{};
+    final sharedInterests = user.interests
+        .where((i) => sourceInterests.contains(i.toLowerCase()))
+        .toList();
 
     final mutualNames = suggestion.mutualFriends
         .take(3)
         .map((u) => u.displayName.split(' ').first)
         .join(', ');
+
+    final pathNodes = suggestion.shortestPathIds
+        .map((id) => usersById[id]?.displayName.split(' ').first ?? '?')
+        .toList();
 
     return InkWell(
       onTap: onInspectPath,
@@ -314,8 +327,8 @@ class _SuggestionCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
@@ -331,7 +344,7 @@ class _SuggestionCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      fontSize: 13.5,
                     ),
                   ),
                 ),
@@ -349,7 +362,7 @@ class _SuggestionCard extends StatelessWidget {
                               style: const TextStyle(
                                 color: NexusColors.textPrimary,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 14,
+                                fontSize: 14.5,
                               ),
                             ),
                           ),
@@ -374,25 +387,27 @@ class _SuggestionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: onConnect,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: NexusColors.cyan.withValues(alpha: 0.16),
-                    foregroundColor: NexusColors.cyan,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: NexusColors.cyan.withValues(alpha: 0.45)),
+                if (canConnect) ...[
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: onConnect,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NexusColors.cyan.withValues(alpha: 0.16),
+                      foregroundColor: NexusColors.cyan,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: Size.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(color: NexusColors.cyan.withValues(alpha: 0.45)),
+                      ),
+                    ),
+                    child: const Text(
+                      '+ Connect',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ),
-                  child: const Text(
-                    '+ Connect',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-                  ),
-                ),
+                ],
               ],
             ),
             const SizedBox(height: 10),
@@ -401,10 +416,50 @@ class _SuggestionCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _metricChip('Mutual', '${suggestion.mutualFriends.length}', NexusColors.cyan),
-                _metricChip('Adamic-Adar', suggestion.adamicAdarScore.toStringAsFixed(2), NexusColors.violet),
-                _metricChip('Jaccard', '${(suggestion.jaccardScore * 100).toStringAsFixed(0)}%', NexusColors.emerald),
+                _metricChip(
+                  'Similarity',
+                  '${(suggestion.jaccardScore * 100).toStringAsFixed(0)}%',
+                  NexusColors.emerald,
+                ),
+                _metricChip(
+                  'Shared Interests',
+                  '${sharedInterests.length}',
+                  NexusColors.violet,
+                ),
               ],
             ),
+            if (user.interests.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 5,
+                children: user.interests.take(4).map((tag) {
+                  final isShared = sourceInterests.contains(tag.toLowerCase());
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isShared
+                          ? NexusColors.emerald.withValues(alpha: 0.16)
+                          : NexusColors.obsidian.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(
+                        color: isShared
+                            ? NexusColors.emerald.withValues(alpha: 0.5)
+                            : NexusColors.borderSubtle,
+                      ),
+                    ),
+                    child: Text(
+                      tag,
+                      style: TextStyle(
+                        color: isShared ? NexusColors.emerald : NexusColors.textSecondary,
+                        fontSize: 10.5,
+                        fontWeight: isShared ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
             if (mutualNames.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -417,19 +472,52 @@ class _SuggestionCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (pathNames.isNotEmpty) ...[
-              const SizedBox(height: 6),
+            if (pathNodes.isNotEmpty) ...[
+              const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
                   color: NexusColors.obsidian.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: NexusColors.borderSubtle.withValues(alpha: 0.7)),
                 ),
-                child: Text(
-                  'Path: $pathNames',
-                  overflow: TextOverflow.ellipsis,
-                  style: NexusTheme.mono(11, color: NexusColors.textSecondary),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (var i = 0; i < pathNodes.length; i++) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: i == 0
+                              ? NexusColors.cyan.withValues(alpha: 0.16)
+                              : (i == pathNodes.length - 1
+                                  ? NexusColors.emerald.withValues(alpha: 0.16)
+                                  : NexusColors.cardElevated),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          pathNodes[i],
+                          style: NexusTheme.mono(
+                            11,
+                            weight: FontWeight.w600,
+                            color: i == 0
+                                ? NexusColors.cyan
+                                : (i == pathNodes.length - 1
+                                    ? NexusColors.emerald
+                                    : NexusColors.textPrimary),
+                          ),
+                        ),
+                      ),
+                      if (i < pathNodes.length - 1)
+                        const Text(
+                          '→',
+                          style: TextStyle(color: NexusColors.textMuted, fontSize: 12),
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ],
