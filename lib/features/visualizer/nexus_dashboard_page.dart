@@ -834,8 +834,12 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
             children: [
               LayoutBuilder(
                 builder: (context, algoConstraints) {
-                  final useRow = algoConstraints.maxWidth >= 680;
-                  final algoCards = TraversalAlgorithm.values.map((algo) {
+                  const visibleAlgos = [
+                    TraversalAlgorithm.bfs,
+                    TraversalAlgorithm.dfs,
+                  ];
+                  final useRow = algoConstraints.maxWidth >= 420;
+                  final algoCards = visibleAlgos.map((algo) {
                     final selected = _algorithm == algo;
                     final card = InkWell(
                       onTap: () {
@@ -901,7 +905,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                         ? Expanded(
                             child: Padding(
                               padding: EdgeInsets.only(
-                                right: algo == TraversalAlgorithm.values.last ? 0 : 8,
+                                right: algo == visibleAlgos.last ? 0 : 8,
                               ),
                               child: card,
                             ),
