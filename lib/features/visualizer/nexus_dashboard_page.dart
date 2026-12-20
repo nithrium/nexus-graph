@@ -11,7 +11,6 @@ import '../../core/services/graph_repository.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_icon.dart';
 import '../auth/auth_dialog.dart';
-import 'widgets/ds_inspector_sheet.dart';
 import 'widgets/graph_studio_dialogs.dart';
 import 'widgets/how_friends_connect_dialog.dart';
 import 'widgets/interactive_graph_canvas.dart';
@@ -672,16 +671,6 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                 label: '+ Connect Edge',
                 color: NexusColors.emerald,
                 onTap: () => _handleAddEdge(),
-              ),
-              _actionButton(
-                label: 'DS & SQL',
-                color: NexusColors.violet,
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => DsInspectorSheet(engine: _engine, users: _users),
-                  );
-                },
               ),
               if (_isLiveSupabase)
                 _actionButton(
