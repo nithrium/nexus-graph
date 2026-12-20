@@ -5,7 +5,12 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Web-00E5FF?logo=googlechrome" alt="Web"/>
+  <a href="https://nexus-graph.duckdns.org"><b>🌐 Live Website: nexus-graph.duckdns.org</b></a> •
+  <a href="https://nexus-graph-rho.vercel.app"><b>▲ Vercel Mirror</b></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Live-nexus--graph.duckdns.org-00E5FF?logo=googlechrome" alt="Live Website"/>
   <img src="https://img.shields.io/badge/Framework-Flutter%20v3.38.5-blue?logo=flutter" alt="Flutter"/>
   <img src="https://img.shields.io/badge/Language-Dart%20v3.10-0175C2?logo=dart" alt="Dart"/>
   <img src="https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase" alt="Supabase"/>
@@ -249,6 +254,7 @@ This project is licensed under the MIT License.
 
 ## 👥 Project Details &amp; Team
 
+- **Live Production Website:** [https://nexus-graph.duckdns.org](https://nexus-graph.duckdns.org) ([Vercel Mirror](https://nexus-graph-rho.vercel.app))
 - **Author:** Nitin Mahadev B K ([`nithrium`](https://github.com/nithrium))
 - **Institution:** Vidyavardhaka College of Engineering (VVCE) — Computer Science &amp; Engineering
 - **Subject:** Data Structures (DS) — Social Network Friend Suggestion &amp; Graph Traversal
