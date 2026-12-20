@@ -12,8 +12,8 @@ class AddNodeDialog extends StatefulWidget {
 
 class _AddNodeDialogState extends State<AddNodeDialog> {
   final _nameCtrl = TextEditingController();
-  final _roleCtrl = TextEditingController(text: 'Software Engineer');
-  final _interestsCtrl = TextEditingController(text: 'Graphs, Flutter, AI');
+  final _roleCtrl = TextEditingController();
+  final _interestsCtrl = TextEditingController();
   String _community = 'AI & Systems';
 
   @override
@@ -42,13 +42,16 @@ class _AddNodeDialogState extends State<AddNodeDialog> {
               controller: _nameCtrl,
               decoration: const InputDecoration(
                 labelText: 'Display Name',
-                hintText: 'e.g. Nitin Mahadev',
+                hintText: 'e.g. Arjun Rao',
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _roleCtrl,
-              decoration: const InputDecoration(labelText: 'Role / Title'),
+              decoration: const InputDecoration(
+                labelText: 'Role / Title',
+                hintText: 'e.g. Software Engineer',
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
@@ -68,6 +71,7 @@ class _AddNodeDialogState extends State<AddNodeDialog> {
               controller: _interestsCtrl,
               decoration: const InputDecoration(
                 labelText: 'Interests (comma-separated)',
+                hintText: 'e.g. Graphs, Flutter, AI',
               ),
             ),
           ],
@@ -310,6 +314,7 @@ class _EditNodeDialogState extends State<EditNodeDialog> {
               controller: _interestsCtrl,
               decoration: const InputDecoration(
                 labelText: 'Interests (comma-separated)',
+                hintText: 'e.g. Graphs, Flutter, AI',
               ),
             ),
           ],
