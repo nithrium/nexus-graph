@@ -382,6 +382,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildHeader(),
                 if (_loadError != null) ...[
@@ -497,6 +498,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
 
   Widget _buildHeader() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: NexusColors.surfaceDark.withValues(alpha: 0.9),
