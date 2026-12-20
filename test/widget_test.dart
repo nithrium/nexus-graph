@@ -67,5 +67,30 @@ void main() {
       }
       expect(popped, [1, 3, 5, 9, 14, 22]);
     });
+
+    test('BFS visits level-order while DFS follows deep branches first', () {
+      final users = [
+        GraphUser(id: 'A', handle: 'a', displayName: 'A', roleTitle: 'R', community: 'C', interests: const [], avatarHue: 180, posX: 0.2, posY: 0.5),
+        GraphUser(id: 'B', handle: 'b', displayName: 'B', roleTitle: 'R', community: 'C', interests: const [], avatarHue: 180, posX: 0.4, posY: 0.3),
+        GraphUser(id: 'C', handle: 'c', displayName: 'C', roleTitle: 'R', community: 'C', interests: const [], avatarHue: 180, posX: 0.4, posY: 0.7),
+        GraphUser(id: 'D', handle: 'd', displayName: 'D', roleTitle: 'R', community: 'C', interests: const [], avatarHue: 180, posX: 0.6, posY: 0.3),
+        GraphUser(id: 'E', handle: 'e', displayName: 'E', roleTitle: 'R', community: 'C', interests: const [], avatarHue: 180, posX: 0.8, posY: 0.3),
+      ];
+      final edges = [
+        const GraphEdge(id: 'e1', userA: 'A', userB: 'B', weight: 9),
+        const GraphEdge(id: 'e2', userA: 'A', userB: 'C', weight: 8),
+        const GraphEdge(id: 'e3', userA: 'B', userB: 'D', weight: 9),
+        const GraphEdge(id: 'e4', userA: 'D', userB: 'E', weight: 9),
+      ];
+      final branchEngine = SocialGraphEngine(users, edges);
+
+      final bfs = branchEngine.runTraversal(algorithm: TraversalAlgorithm.bfs, sourceUserId: 'A');
+      final dfs = branchEngine.runTraversal(algorithm: TraversalAlgorithm.dfs, sourceUserId: 'A');
+
+      // BFS must visit all depth-1 neighbors (B, C) before depth-2 (D) and depth-3 (E)
+      expect(bfs.visitedOrder, ['A', 'B', 'C', 'D', 'E']);
+      // DFS must go deep down A -> B -> D -> E before backtracking to C
+      expect(dfs.visitedOrder, ['A', 'B', 'D', 'E', 'C']);
+    });
   });
 }

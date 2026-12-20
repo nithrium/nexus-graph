@@ -360,23 +360,25 @@ class SocialGraphEngine {
           .toList();
       for (final adj in neighbors) {
         if (!visited.contains(adj.neighborId)) {
-          parent.putIfAbsent(adj.neighborId, () => current);
-          depth.putIfAbsent(adj.neighborId, () => (depth[current] ?? 0) + 1);
+          parent[adj.neighborId] = current;
+          depth[adj.neighborId] = (depth[current] ?? 0) + 1;
           stack.add(adj.neighborId);
         }
       }
+
+      final activeStack = stack.where((id) => !visited.contains(id)).toList();
 
       steps.add(
         TraversalStep(
           stepIndex: stepCounter++,
           currentNodeId: current,
-          frontierIds: List.from(stack),
+          frontierIds: activeStack,
           visitedIds: Set.from(visited),
           discoveredEdgeKeys: Set.from(discoveredEdges),
           activeEdgeKey: activeKey,
           description:
-              'Pop ${_name(current)} (depth ${depth[current] ?? 0}) & push unvisited neighbors.',
-          structureSnapshot: 'Stack: [${_names(stack)}]',
+              'Pop ${_name(current)} (depth ${depth[current] ?? 0}) • Visited: ${_names(visitedOrder)}',
+          structureSnapshot: 'Stack: [${_names(activeStack)}]',
         ),
       );
     }
