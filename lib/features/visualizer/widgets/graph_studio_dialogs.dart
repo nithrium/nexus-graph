@@ -1,0 +1,231 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/models/graph_models.dart';
+import '../../../core/theme/nexus_theme.dart';
+
+class AddNodeDialog extends StatefulWidget {
+  const AddNodeDialog({super.key});
+
+  @override
+  State<AddNodeDialog> createState() => _AddNodeDialogState();
+}
+
+class _AddNodeDialogState extends State<AddNodeDialog> {
+  final _nameCtrl = TextEditingController();
+  final _roleCtrl = TextEditingController(text: 'Software Engineer');
+  final _interestsCtrl = TextEditingController(text: 'Graphs, Flutter, AI');
+  String _community = 'AI & Systems';
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _roleCtrl.dispose();
+    _interestsCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexusColors.surfaceDark,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: NexusColors.borderSubtle),
+      ),
+      title: Text('Add User Vertex', style: NexusTheme.display(18)),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Display Name',
+                hintText: 'e.g. Nitin Mahadev',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _roleCtrl,
+              decoration: const InputDecoration(labelText: 'Role / Title'),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _community,
+              dropdownColor: NexusColors.cardDark,
+              decoration: const InputDecoration(labelText: 'Community Cluster'),
+              items: const [
+                DropdownMenuItem(value: 'AI & Systems', child: Text('AI & Systems')),
+                DropdownMenuItem(value: 'Mobile & Design', child: Text('Mobile & Design')),
+                DropdownMenuItem(value: 'Cloud & Data', child: Text('Cloud & Data')),
+                DropdownMenuItem(value: 'Cyber & Infra', child: Text('Cyber & Infra')),
+              ],
+              onChanged: (v) => setState(() => _community = v ?? 'AI & Systems'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _interestsCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Interests (comma-separated)',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NexusColors.cyan,
+            foregroundColor: NexusColors.obsidian,
+          ),
+          onPressed: () {
+            final name = _nameCtrl.text.trim();
+            if (name.length < 2) return;
+            final interests = _interestsCtrl.text
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+            Navigator.pop(context, {
+              'name': name,
+              'role': _roleCtrl.text.trim().isEmpty ? 'Member' : _roleCtrl.text.trim(),
+              'community': _community,
+              'interests': interests,
+            });
+          },
+          child: const Text('Add Vertex', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
+    );
+  }
+}
+
+class AddEdgeDialog extends StatefulWidget {
+  final List<GraphUser> users;
+  final String initialSourceId;
+
+  const AddEdgeDialog({
+    super.key,
+    required this.users,
+    required this.initialSourceId,
+  });
+
+  @override
+  State<AddEdgeDialog> createState() => _AddEdgeDialogState();
+}
+
+class _AddEdgeDialogState extends State<AddEdgeDialog> {
+  late String _userA;
+  late String _userB;
+  int _weight = 8;
+  final _contextCtrl = TextEditingController(text: 'Hackathon Collaboration');
+
+  @override
+  void initState() {
+    super.initState();
+    _userA = widget.initialSourceId;
+    _userB = widget.users.firstWhere((u) => u.id != _userA).id;
+  }
+
+  @override
+  void dispose() {
+    _contextCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: NexusColors.surfaceDark,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: NexusColors.borderSubtle),
+      ),
+      title: Text('Connect Friendship Edge', style: NexusTheme.display(18)),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _userA,
+              dropdownColor: NexusColors.cardDark,
+              decoration: const InputDecoration(labelText: 'User A'),
+              items: widget.users
+                  .map((u) => DropdownMenuItem(value: u.id, child: Text(u.displayName)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _userA = v);
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _userB,
+              dropdownColor: NexusColors.cardDark,
+              decoration: const InputDecoration(labelText: 'User B'),
+              items: widget.users
+                  .map((u) => DropdownMenuItem(value: u.id, child: Text(u.displayName)))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) setState(() => _userB = v);
+              },
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Text('Interaction Weight:', style: TextStyle(fontSize: 13)),
+                const Spacer(),
+                Text(
+                  '$_weight / 10',
+                  style: NexusTheme.mono(13, color: NexusColors.emerald),
+                ),
+              ],
+            ),
+            Slider(
+              value: _weight.toDouble(),
+              min: 1,
+              max: 10,
+              divisions: 9,
+              activeColor: NexusColors.emerald,
+              onChanged: (v) => setState(() => _weight = v.round()),
+            ),
+            TextField(
+              controller: _contextCtrl,
+              decoration: const InputDecoration(labelText: 'Shared Context'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NexusColors.emerald,
+            foregroundColor: NexusColors.obsidian,
+          ),
+          onPressed: _userA == _userB
+              ? null
+              : () {
+                  Navigator.pop(context, {
+                    'userA': _userA,
+                    'userB': _userB,
+                    'weight': _weight,
+                    'context': _contextCtrl.text.trim().isEmpty
+                        ? 'Mutual Connection'
+                        : _contextCtrl.text.trim(),
+                  });
+                },
+          child: const Text('Create Edge', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
+    );
+  }
+}
