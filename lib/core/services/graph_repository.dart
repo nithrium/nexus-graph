@@ -233,6 +233,34 @@ class GraphRepository {
     }
   }
 
+  Future<GraphUser> claimUser(GraphUser existing) async {
+    final uid = _client?.auth.currentUser?.id;
+    final updated = GraphUser(
+      id: existing.id,
+      ownerId: uid,
+      handle: existing.handle,
+      displayName: existing.displayName,
+      roleTitle: existing.roleTitle,
+      community: existing.community,
+      interests: existing.interests,
+      avatarHue: existing.avatarHue,
+      posX: existing.posX,
+      posY: existing.posY,
+    );
+
+    final client = _client;
+    if (client != null && uid != null) {
+      final row = await client
+          .from('graph_users')
+          .update({'owner_id': uid})
+          .eq('id', existing.id)
+          .select()
+          .single();
+      return GraphUser.fromJson(Map<String, dynamic>.from(row));
+    }
+    return updated;
+  }
+
   Future<void> logTraversalRun({
     required String sourceUserId,
     String? targetUserId,

@@ -257,6 +257,31 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     }
   }
 
+  Future<void> _handleClaimSourceNode() async {
+    if (!await _ensureAuthenticated()) return;
+    final user = _engine.usersById[_sourceUserId];
+    if (user == null || !mounted) return;
+    try {
+      final claimed = await _repo.claimUser(user);
+      setState(() {
+        final idx = _users.indexWhere((u) => u.id == user.id);
+        if (idx != -1) _users[idx] = claimed;
+      });
+      _rebuildAndRunTraversal();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('You now own ${claimed.displayName}!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not claim node: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _handleEditOrDeleteSourceNode() async {
     if (!await _ensureAuthenticated()) return;
     final user = _engine.usersById[_sourceUserId];
@@ -968,33 +993,73 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: _ownedNodeIds.contains(_sourceUserId)
-                        ? _handleEditOrDeleteSourceNode
-                        : null,
-                    icon: Icon(
-                      _ownedNodeIds.contains(_sourceUserId)
-                          ? Icons.edit_outlined
-                          : Icons.lock_outline,
-                      size: 15,
-                    ),
-                    label: Text(
-                      _ownedNodeIds.contains(_sourceUserId)
-                          ? 'Edit Node'
-                          : 'Owner Only',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: NexusColors.cardDark,
-                      foregroundColor: NexusColors.amber,
-                      disabledBackgroundColor: NexusColors.cardDark.withValues(alpha: 0.5),
-                      disabledForegroundColor: NexusColors.textMuted,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: NexusColors.amber.withValues(alpha: 0.45)),
-                      ),
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final selectedUser = _engine.usersById[_sourceUserId];
+                      final isOwned = _ownedNodeIds.contains(_sourceUserId);
+                      final isUnclaimed = _isLiveSupabase &&
+                          selectedUser != null &&
+                          selectedUser.ownerId == null;
+
+                      if (isOwned) {
+                        return ElevatedButton.icon(
+                          onPressed: _handleEditOrDeleteSourceNode,
+                          icon: const Icon(Icons.edit_outlined, size: 15),
+                          label: const Text(
+                            'Edit Node',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: NexusColors.cardDark,
+                            foregroundColor: NexusColors.amber,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: NexusColors.amber.withValues(alpha: 0.45)),
+                            ),
+                          ),
+                        );
+                      }
+
+                      if (isUnclaimed) {
+                        return ElevatedButton.icon(
+                          onPressed: _handleClaimSourceNode,
+                          icon: const Icon(Icons.verified_user_outlined, size: 15),
+                          label: const Text(
+                            'Claim Node',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: NexusColors.cardDark,
+                            foregroundColor: NexusColors.emerald,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: NexusColors.emerald.withValues(alpha: 0.45)),
+                            ),
+                          ),
+                        );
+                      }
+
+                      return ElevatedButton.icon(
+                        onPressed: null,
+                        icon: const Icon(Icons.lock_outline, size: 15),
+                        label: const Text(
+                          'Owner Only',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: NexusColors.cardDark,
+                          disabledBackgroundColor: NexusColors.cardDark.withValues(alpha: 0.5),
+                          disabledForegroundColor: NexusColors.textMuted,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: NexusColors.borderSubtle),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
