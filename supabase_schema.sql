@@ -30,6 +30,9 @@ create table if not exists public.graph_users (
   created_at timestamptz not null default now()
 );
 
+alter table public.graph_users
+  add column if not exists owner_id uuid references auth.users(id) on delete set null;
+
 create index if not exists idx_graph_users_community
   on public.graph_users (community);
 
@@ -90,12 +93,14 @@ create policy "Allow public read graph_users"
   using (true);
 
 drop policy if exists "Allow public insert graph_users" on public.graph_users;
+drop policy if exists "Allow owner insert graph_users" on public.graph_users;
 create policy "Allow owner insert graph_users"
   on public.graph_users for insert
   to authenticated
   with check ((select auth.uid()) = owner_id and char_length(display_name) >= 2 and char_length(handle) >= 2);
 
 drop policy if exists "Allow public update graph_users" on public.graph_users;
+drop policy if exists "Allow owner update graph_users" on public.graph_users;
 create policy "Allow owner update graph_users"
   on public.graph_users for update
   to authenticated
@@ -103,6 +108,7 @@ create policy "Allow owner update graph_users"
   with check ((select auth.uid()) = owner_id and char_length(display_name) >= 2);
 
 drop policy if exists "Allow public delete graph_users" on public.graph_users;
+drop policy if exists "Allow owner delete graph_users" on public.graph_users;
 create policy "Allow owner delete graph_users"
   on public.graph_users for delete
   to authenticated
@@ -115,6 +121,7 @@ create policy "Allow public read friendships"
   using (true);
 
 drop policy if exists "Allow public insert friendships" on public.friendships;
+drop policy if exists "Allow member insert friendships" on public.friendships;
 create policy "Allow member insert friendships"
   on public.friendships for insert
   to authenticated
@@ -129,6 +136,7 @@ create policy "Allow member insert friendships"
   );
 
 drop policy if exists "Allow public delete friendships" on public.friendships;
+drop policy if exists "Allow member delete friendships" on public.friendships;
 create policy "Allow member delete friendships"
   on public.friendships for delete
   to authenticated
