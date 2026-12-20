@@ -385,7 +385,7 @@ class SocialGraphEngine {
           directedEdges: List.from(directedEdges),
           activeEdgeKey: activeKey,
           activeFromId: prev,
-          activeToId: current,
+          activeToId: current.id,
           description:
               'Pop ${_name(current)} (depth ${depth[current] ?? 0}) • Visited: ${_names(visitedOrder)}',
           structureSnapshot: 'Stack: [${_names(activeStack)}]',
@@ -491,7 +491,7 @@ class SocialGraphEngine {
           directedEdges: List.from(directedEdges),
           activeEdgeKey: activeKey,
           activeFromId: prev,
-          activeToId: current,
+          activeToId: current.id,
           description:
               'Extract min ${_name(current.id)} (affinity cost ${current.distance.toStringAsFixed(1)}).',
           structureSnapshot: 'MinHeap: [$heapPreview]',
