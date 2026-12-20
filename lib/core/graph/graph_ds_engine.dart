@@ -385,7 +385,7 @@ class SocialGraphEngine {
           directedEdges: List.from(directedEdges),
           activeEdgeKey: activeKey,
           activeFromId: prev,
-          activeToId: current.id,
+          activeToId: current,
           description:
               'Pop ${_name(current)} (depth ${depth[current] ?? 0}) • Visited: ${_names(visitedOrder)}',
           structureSnapshot: 'Stack: [${_names(activeStack)}]',
