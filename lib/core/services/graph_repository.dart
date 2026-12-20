@@ -9,11 +9,13 @@ class GraphLoadPayload {
   final List<GraphUser> users;
   final List<GraphEdge> edges;
   final bool isLiveSupabase;
+  final String? errorMessage;
 
   const GraphLoadPayload({
     required this.users,
     required this.edges,
     required this.isLiveSupabase,
+    this.errorMessage,
   });
 }
 
@@ -51,26 +53,18 @@ class GraphRepository {
           .map((e) => GraphEdge.fromJson(Map<String, dynamic>.from(e)))
           .toList();
 
-      if (users.isEmpty) {
-        final preset = SeedGraphData.defaultNetwork();
-        return GraphLoadPayload(
-          users: preset.users,
-          edges: preset.edges,
-          isLiveSupabase: true,
-        );
-      }
-
       return GraphLoadPayload(
         users: users,
         edges: edges,
         isLiveSupabase: true,
       );
-    } catch (_) {
-      final preset = SeedGraphData.defaultNetwork();
+    } catch (e) {
+      // Never show fake data when Supabase is configured; surface the real error.
       return GraphLoadPayload(
-        users: preset.users,
-        edges: preset.edges,
-        isLiveSupabase: false,
+        users: const [],
+        edges: const [],
+        isLiveSupabase: true,
+        errorMessage: 'Failed to load live Supabase data: $e',
       );
     }
   }
@@ -85,9 +79,11 @@ class GraphRepository {
     required double posX,
     required double posY,
   }) async {
+    final cleanHandle =
+        '${handle.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}_${_uuid.v4().substring(0, 4)}';
     final user = GraphUser(
       id: _uuid.v4(),
-      handle: handle.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_'),
+      handle: cleanHandle,
       displayName: displayName,
       roleTitle: roleTitle,
       community: community,
@@ -99,16 +95,12 @@ class GraphRepository {
 
     final client = _client;
     if (client != null) {
-      try {
-        final inserted = await client
-            .from('graph_users')
-            .insert(user.toJson())
-            .select()
-            .single();
-        return GraphUser.fromJson(Map<String, dynamic>.from(inserted));
-      } catch (_) {
-        // Fallback to local node if Supabase insert fails
-      }
+      final inserted = await client
+          .from('graph_users')
+          .insert(user.toJson())
+          .select()
+          .single();
+      return GraphUser.fromJson(Map<String, dynamic>.from(inserted));
     }
     return user;
   }
@@ -132,18 +124,14 @@ class GraphRepository {
 
     final client = _client;
     if (client != null) {
-      try {
-        final inserted = await client.from('friendships').insert({
-          'id': edge.id,
-          'user_a': edge.userA,
-          'user_b': edge.userB,
-          'weight': edge.weight,
-          'shared_context': edge.sharedContext,
-        }).select().single();
-        return GraphEdge.fromJson(Map<String, dynamic>.from(inserted));
-      } catch (_) {
-        // Fallback to local edge
-      }
+      final inserted = await client.from('friendships').insert({
+        'id': edge.id,
+        'user_a': edge.userA,
+        'user_b': edge.userB,
+        'weight': edge.weight,
+        'shared_context': edge.sharedContext,
+      }).select().single();
+      return GraphEdge.fromJson(Map<String, dynamic>.from(inserted));
     }
     return edge;
   }
@@ -151,9 +139,7 @@ class GraphRepository {
   Future<void> deleteEdge(String edgeId) async {
     final client = _client;
     if (client != null) {
-      try {
-        await client.from('friendships').delete().eq('id', edgeId);
-      } catch (_) {}
+      await client.from('friendships').delete().eq('id', edgeId);
     }
   }
 

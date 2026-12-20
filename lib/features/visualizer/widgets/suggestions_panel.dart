@@ -7,22 +7,30 @@ import '../../../shared/widgets/nexus_icon.dart';
 class SuggestionsPanel extends StatelessWidget {
   final GraphUser? sourceUser;
   final TraversalResult? result;
+  final List<GraphEdge> edges;
   final Map<String, GraphUser> usersById;
   final ValueChanged<String> onConnectFriend;
+  final ValueChanged<String> onDisconnectEdge;
   final ValueChanged<String> onInspectPathTarget;
 
   const SuggestionsPanel({
     super.key,
     required this.sourceUser,
     required this.result,
+    required this.edges,
     required this.usersById,
     required this.onConnectFriend,
+    required this.onDisconnectEdge,
     required this.onInspectPathTarget,
   });
 
   @override
   Widget build(BuildContext context) {
     final suggestions = result?.suggestions ?? const <FriendSuggestion>[];
+    final sourceId = sourceUser?.id ?? '';
+    final directEdges = edges
+        .where((e) => e.userA == sourceId || e.userB == sourceId)
+        .toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -30,86 +38,202 @@ class SuggestionsPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: NexusColors.borderSubtle),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            child: Row(
-              children: [
-                const NexusIcon(
-                  assetPath: 'assets/icons/icon_mutual.png',
-                  size: 38,
-                  glowColor: NexusColors.violet,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Friend Suggestions',
-                        style: NexusTheme.display(16),
-                      ),
-                      Text(
-                        sourceUser != null
-                            ? 'Ranked for ${sourceUser!.displayName}'
-                            : 'Select a source node',
-                        style: const TextStyle(
-                          color: NexusColors.textSecondary,
-                          fontSize: 12,
+      child: DefaultTabController(
+        length: 2,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+              child: Row(
+                children: [
+                  const NexusIcon(
+                    assetPath: 'assets/icons/icon_mutual.png',
+                    size: 38,
+                    glowColor: NexusColors.violet,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Connections & Suggestions',
+                          style: NexusTheme.display(16),
                         ),
-                      ),
-                    ],
+                        Text(
+                          sourceUser != null
+                              ? 'Active Node: ${sourceUser!.displayName}'
+                              : 'Select a source node',
+                          style: const TextStyle(
+                            color: NexusColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TabBar(
+              indicatorColor: NexusColors.cyan,
+              labelColor: NexusColors.cyan,
+              unselectedLabelColor: NexusColors.textSecondary,
+              labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              tabs: [
+                Tab(text: 'Suggestions (${suggestions.length})'),
+                Tab(text: 'Direct Friends (${directEdges.length})'),
+              ],
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  // Tab 1: Ranked Friend Suggestions
+                  suggestions.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'All reachable users are already directly connected, or no path exists.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: NexusColors.textMuted, fontSize: 13),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(14),
+                          itemCount: suggestions.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final s = suggestions[index];
+                            return _SuggestionCard(
+                              rank: index + 1,
+                              suggestion: s,
+                              usersById: usersById,
+                              onConnect: () => onConnectFriend(s.user.id),
+                              onInspectPath: () => onInspectPathTarget(s.user.id),
+                            );
+                          },
+                        ),
+                  // Tab 2: Direct 1-Hop Friends from Supabase friendships
+                  directEdges.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'No direct connections yet. Use "+ Connect Edge" or connect from Suggestions.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: NexusColors.textMuted, fontSize: 13),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(14),
+                          itemCount: directEdges.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final edge = directEdges[index];
+                            final friendId =
+                                edge.userA == sourceId ? edge.userB : edge.userA;
+                            final friend = usersById[friendId];
+                            if (friend == null) return const SizedBox.shrink();
+                            return _DirectFriendCard(
+                              friend: friend,
+                              edge: edge,
+                              onDisconnect: () => onDisconnectEdge(edge.id),
+                            );
+                          },
+                        ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DirectFriendCard extends StatelessWidget {
+  final GraphUser friend;
+  final GraphEdge edge;
+  final VoidCallback onDisconnect;
+
+  const _DirectFriendCard({
+    required this.friend,
+    required this.edge,
+    required this.onDisconnect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = HSLColor.fromAHSL(1, friend.avatarHue.toDouble(), 0.78, 0.56).toColor();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: NexusColors.cardDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: NexusColors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [accent, NexusColors.cardDark],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              border: Border.all(color: accent, width: 1.5),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              friend.initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  friend.displayName,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: NexusColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: NexusColors.cyan.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: NexusColors.cyan.withValues(alpha: 0.35)),
-                  ),
-                  child: Text(
-                    '${suggestions.length} found',
-                    style: NexusTheme.mono(11, color: NexusColors.cyan),
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  '${edge.sharedContext} • Weight ${edge.weight}/10',
+                  overflow: TextOverflow.ellipsis,
+                  style: NexusTheme.mono(11, color: NexusColors.emerald),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
-          if (suggestions.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'All reachable users are already directly connected, or no path exists.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: NexusColors.textMuted, fontSize: 13),
-                  ),
-                ),
-              ),
-            )
-          else
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.all(14),
-                itemCount: suggestions.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final s = suggestions[index];
-                  return _SuggestionCard(
-                    rank: index + 1,
-                    suggestion: s,
-                    usersById: usersById,
-                    onConnect: () => onConnectFriend(s.user.id),
-                    onInspectPath: () => onInspectPathTarget(s.user.id),
-                  );
-                },
-              ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onDisconnect,
+            style: TextButton.styleFrom(
+              foregroundColor: NexusColors.rose,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
             ),
+            child: const Text('Remove', style: TextStyle(fontSize: 11.5)),
+          ),
         ],
       ),
     );
@@ -140,6 +264,11 @@ class _SuggestionCard extends StatelessWidget {
     final pathNames = suggestion.shortestPathIds
         .map((id) => usersById[id]?.displayName.split(' ').first ?? '?')
         .join(' → ');
+
+    final mutualNames = suggestion.mutualFriends
+        .take(3)
+        .map((u) => u.displayName.split(' ').first)
+        .join(', ');
 
     return InkWell(
       onTap: onInspectPath,
@@ -253,8 +382,20 @@ class _SuggestionCard extends StatelessWidget {
                 _metricChip('Jaccard', '${(suggestion.jaccardScore * 100).toStringAsFixed(0)}%', NexusColors.emerald),
               ],
             ),
+            if (mutualNames.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Connected via: $mutualNames${suggestion.mutualFriends.length > 3 ? ' +${suggestion.mutualFriends.length - 3}' : ''}',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: NexusColors.cyan,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             if (pathNames.isNotEmpty) ...[
-              const SizedBox(height: 9),
+              const SizedBox(height: 6),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

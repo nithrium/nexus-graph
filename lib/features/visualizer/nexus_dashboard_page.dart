@@ -11,6 +11,7 @@ import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_icon.dart';
 import 'widgets/ds_inspector_sheet.dart';
 import 'widgets/graph_studio_dialogs.dart';
+import 'widgets/how_friends_connect_dialog.dart';
 import 'widgets/interactive_graph_canvas.dart';
 import 'widgets/suggestions_panel.dart';
 
@@ -30,7 +31,8 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
 
   bool _isLoading = true;
   bool _isLiveSupabase = false;
-  String _activePresetName = 'Tech & Research Network';
+  String? _loadError;
+  String _activePresetName = 'Live Supabase Network';
 
   TraversalAlgorithm _algorithm = TraversalAlgorithm.bfs;
   String _sourceUserId = '';
@@ -55,16 +57,29 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   }
 
   Future<void> _loadInitialGraph() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     final payload = await _repo.loadGraph();
     if (!mounted) return;
     setState(() {
       _users = payload.users.map((u) => GraphUser.fromJson(u.toJson())).toList();
       _edges = List.from(payload.edges);
       _isLiveSupabase = payload.isLiveSupabase;
-      _sourceUserId = _users.isNotEmpty ? _users.first.id : '';
+      _loadError = payload.errorMessage;
+      _activePresetName =
+          payload.isLiveSupabase ? 'Live Supabase Network' : 'Local DS Sandbox';
+      if (!_users.any((u) => u.id == _sourceUserId)) {
+        _sourceUserId = _users.isNotEmpty ? _users.first.id : '';
+      }
       _isLoading = false;
     });
-    _rebuildAndRunTraversal(autoPlay: true);
+    if (_users.isNotEmpty) {
+      _rebuildAndRunTraversal(autoPlay: true);
+    } else {
+      _engine = SocialGraphEngine(const [], const []);
+    }
   }
 
   void _loadPreset(GraphTopologyPreset preset) {
@@ -138,21 +153,46 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     if (data == null) return;
 
     final rnd = math.Random();
-    final created = await _repo.createUser(
-      displayName: data['name'] as String,
-      handle: (data['name'] as String).toLowerCase(),
-      roleTitle: data['role'] as String,
-      community: data['community'] as String,
-      interests: data['interests'] as List<String>,
-      avatarHue: 140 + rnd.nextInt(200),
-      posX: 0.25 + rnd.nextDouble() * 0.5,
-      posY: 0.25 + rnd.nextDouble() * 0.5,
-    );
+    try {
+      final created = await _repo.createUser(
+        displayName: data['name'] as String,
+        handle: (data['name'] as String).toLowerCase(),
+        roleTitle: data['role'] as String,
+        community: data['community'] as String,
+        interests: data['interests'] as List<String>,
+        avatarHue: 140 + rnd.nextInt(200),
+        posX: 0.25 + rnd.nextDouble() * 0.5,
+        posY: 0.25 + rnd.nextDouble() * 0.5,
+      );
 
-    setState(() {
-      _users.add(created);
-    });
-    _rebuildAndRunTraversal();
+      setState(() {
+        _users.add(created);
+        if (_sourceUserId.isEmpty) _sourceUserId = created.id;
+      });
+      _rebuildAndRunTraversal();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save user to Supabase: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleDeleteEdge(String edgeId) async {
+    try {
+      await _repo.deleteEdge(edgeId);
+      setState(() {
+        _edges.removeWhere((e) => e.id == edgeId);
+      });
+      _rebuildAndRunTraversal();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to remove edge: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _handleAddEdge({String? presetTargetId}) async {
@@ -187,16 +227,24 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
       return;
     }
 
-    final created = await _repo.createEdge(
-      user1: userA,
-      user2: userB,
-      weight: weight,
-      sharedContext: contextLabel,
-    );
-    setState(() {
-      _edges.add(created);
-    });
-    _rebuildAndRunTraversal(autoPlay: true);
+    try {
+      final created = await _repo.createEdge(
+        user1: userA,
+        user2: userB,
+        weight: weight,
+        sharedContext: contextLabel,
+      );
+      setState(() {
+        _edges.add(created);
+      });
+      _rebuildAndRunTraversal(autoPlay: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save friendship to Supabase: $e')),
+        );
+      }
+    }
   }
 
   @override
@@ -235,6 +283,33 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
             child: Column(
               children: [
                 _buildHeader(),
+                if (_loadError != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: NexusColors.rose.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: NexusColors.rose.withValues(alpha: 0.45)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline, color: NexusColors.rose, size: 18),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _loadError!,
+                            style: const TextStyle(color: NexusColors.textPrimary, fontSize: 12.5),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _loadInitialGraph,
+                          child: const Text('Retry', style: TextStyle(color: NexusColors.cyan)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _buildTelemetryStrip(),
                 const SizedBox(height: 12),
@@ -253,8 +328,10 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                               child: SuggestionsPanel(
                                 sourceUser: sourceUser,
                                 result: _result,
+                                edges: _edges,
                                 usersById: _engine.usersById,
                                 onConnectFriend: (id) => _handleAddEdge(presetTargetId: id),
+                                onDisconnectEdge: _handleDeleteEdge,
                                 onInspectPathTarget: (id) {
                                   setState(() {
                                     _targetUserId = id;
@@ -276,7 +353,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                 unselectedLabelColor: NexusColors.textSecondary,
                                 tabs: [
                                   Tab(text: 'Graph Traversal'),
-                                  Tab(text: 'Friend Suggestions'),
+                                  Tab(text: 'Connections'),
                                 ],
                               ),
                               const SizedBox(height: 10),
@@ -287,9 +364,11 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                     SuggestionsPanel(
                                       sourceUser: sourceUser,
                                       result: _result,
+                                      edges: _edges,
                                       usersById: _engine.usersById,
                                       onConnectFriend: (id) =>
                                           _handleAddEdge(presetTargetId: id),
+                                      onDisconnectEdge: _handleDeleteEdge,
                                       onInspectPathTarget: (id) {
                                         setState(() {
                                           _targetUserId = id;
@@ -423,6 +502,21 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                     ],
                   ),
                 ),
+              ),
+              _actionButton(
+                label: 'Sync DB',
+                color: NexusColors.sky,
+                onTap: _loadInitialGraph,
+              ),
+              _actionButton(
+                label: 'How It Connects',
+                color: NexusColors.amber,
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => const HowFriendsConnectDialog(),
+                  );
+                },
               ),
               _actionButton(
                 label: '+ Add Node',
