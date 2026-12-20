@@ -10,6 +10,7 @@ class SuggestionsPanel extends StatelessWidget {
   final List<GraphEdge> edges;
   final Map<String, GraphUser> usersById;
   final ValueChanged<String> onConnectFriend;
+  final ValueChanged<GraphEdge> onEditEdge;
   final ValueChanged<String> onDisconnectEdge;
   final ValueChanged<String> onInspectPathTarget;
 
@@ -20,6 +21,7 @@ class SuggestionsPanel extends StatelessWidget {
     required this.edges,
     required this.usersById,
     required this.onConnectFriend,
+    required this.onEditEdge,
     required this.onDisconnectEdge,
     required this.onInspectPathTarget,
   });
@@ -142,6 +144,7 @@ class SuggestionsPanel extends StatelessWidget {
                             return _DirectFriendCard(
                               friend: friend,
                               edge: edge,
+                              onEdit: () => onEditEdge(edge),
                               onDisconnect: () => onDisconnectEdge(edge.id),
                             );
                           },
@@ -159,11 +162,13 @@ class SuggestionsPanel extends StatelessWidget {
 class _DirectFriendCard extends StatelessWidget {
   final GraphUser friend;
   final GraphEdge edge;
+  final VoidCallback onEdit;
   final VoidCallback onDisconnect;
 
   const _DirectFriendCard({
     required this.friend,
     required this.edge,
+    required this.onEdit,
     required this.onDisconnect,
   });
 
@@ -226,10 +231,19 @@ class _DirectFriendCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           TextButton(
+            onPressed: onEdit,
+            style: TextButton.styleFrom(
+              foregroundColor: NexusColors.cyan,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              minimumSize: Size.zero,
+            ),
+            child: const Text('Edit', style: TextStyle(fontSize: 11.5)),
+          ),
+          TextButton(
             onPressed: onDisconnect,
             style: TextButton.styleFrom(
               foregroundColor: NexusColors.rose,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               minimumSize: Size.zero,
             ),
             child: const Text('Remove', style: TextStyle(fontSize: 11.5)),

@@ -143,6 +143,64 @@ class GraphRepository {
     }
   }
 
+  Future<GraphEdge> updateEdge({
+    required GraphEdge existing,
+    required int weight,
+    required String sharedContext,
+  }) async {
+    await deleteEdge(existing.id);
+    return createEdge(
+      user1: existing.userA,
+      user2: existing.userB,
+      weight: weight,
+      sharedContext: sharedContext,
+    );
+  }
+
+  Future<GraphUser> updateUser({
+    required GraphUser existing,
+    required String displayName,
+    required String roleTitle,
+    required String community,
+    required List<String> interests,
+  }) async {
+    final updated = GraphUser(
+      id: existing.id,
+      handle: existing.handle,
+      displayName: displayName,
+      roleTitle: roleTitle,
+      community: community,
+      interests: interests,
+      avatarHue: existing.avatarHue,
+      posX: existing.posX,
+      posY: existing.posY,
+    );
+
+    final client = _client;
+    if (client != null) {
+      final row = await client
+          .from('graph_users')
+          .update({
+            'display_name': displayName,
+            'role_title': roleTitle,
+            'community': community,
+            'interests': interests,
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+      return GraphUser.fromJson(Map<String, dynamic>.from(row));
+    }
+    return updated;
+  }
+
+  Future<void> deleteUser(String userId) async {
+    final client = _client;
+    if (client != null) {
+      await client.from('graph_users').delete().eq('id', userId);
+    }
+  }
+
   Future<void> logTraversalRun({
     required String sourceUserId,
     String? targetUserId,

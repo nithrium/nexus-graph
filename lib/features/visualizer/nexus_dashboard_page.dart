@@ -195,6 +195,89 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
     }
   }
 
+  Future<void> _handleEditEdge(GraphEdge edge) async {
+    final nameA = _engine.usersById[edge.userA]?.displayName ?? 'User A';
+    final nameB = _engine.usersById[edge.userB]?.displayName ?? 'User B';
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => EditEdgeDialog(
+        edge: edge,
+        userAName: nameA,
+        userBName: nameB,
+      ),
+    );
+    if (data == null) return;
+    try {
+      final updated = await _repo.updateEdge(
+        existing: edge,
+        weight: data['weight'] as int,
+        sharedContext: data['context'] as String,
+      );
+      setState(() {
+        final idx = _edges.indexWhere((e) => e.id == edge.id);
+        if (idx != -1) {
+          _edges[idx] = updated;
+        }
+      });
+      _rebuildAndRunTraversal();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update edge: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleEditOrDeleteSourceNode() async {
+    final user = _engine.usersById[_sourceUserId];
+    if (user == null) return;
+    final data = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => EditNodeDialog(user: user),
+    );
+    if (data == null) return;
+
+    try {
+      if (data['action'] == 'delete') {
+        await _repo.deleteUser(user.id);
+        setState(() {
+          _users.removeWhere((u) => u.id == user.id);
+          _edges.removeWhere((e) => e.userA == user.id || e.userB == user.id);
+          if (_targetUserId == user.id) _targetUserId = null;
+          _sourceUserId = _users.isNotEmpty ? _users.first.id : '';
+        });
+        if (_users.isNotEmpty) {
+          _rebuildAndRunTraversal();
+        } else {
+          setState(() {
+            _engine = SocialGraphEngine(const [], const []);
+            _result = null;
+          });
+        }
+      } else if (data['action'] == 'update') {
+        final updated = await _repo.updateUser(
+          existing: user,
+          displayName: data['name'] as String,
+          roleTitle: data['role'] as String,
+          community: data['community'] as String,
+          interests: data['interests'] as List<String>,
+        );
+        setState(() {
+          final idx = _users.indexWhere((u) => u.id == user.id);
+          if (idx != -1) _users[idx] = updated;
+        });
+        _rebuildAndRunTraversal();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update node: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _handleAddEdge({String? presetTargetId}) async {
     if (_users.length < 2) {
       if (mounted) {
@@ -349,6 +432,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                 edges: _edges,
                                 usersById: _engine.usersById,
                                 onConnectFriend: (id) => _handleAddEdge(presetTargetId: id),
+                                onEditEdge: _handleEditEdge,
                                 onDisconnectEdge: _handleDeleteEdge,
                                 onInspectPathTarget: (id) {
                                   setState(() {
@@ -386,6 +470,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                       usersById: _engine.usersById,
                                       onConnectFriend: (id) =>
                                           _handleAddEdge(presetTargetId: id),
+                                      onEditEdge: _handleEditEdge,
                                       onDisconnectEdge: _handleDeleteEdge,
                                       onInspectPathTarget: (id) {
                                         setState(() {
@@ -806,7 +891,25 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    onPressed: _users.isEmpty ? null : _handleEditOrDeleteSourceNode,
+                    icon: const Icon(Icons.edit_outlined, size: 15),
+                    label: const Text(
+                      'Edit Node',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: NexusColors.cardDark,
+                      foregroundColor: NexusColors.amber,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: NexusColors.amber.withValues(alpha: 0.45)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: () {
                       setState(() => _pickingTargetMode = !_pickingTargetMode);
