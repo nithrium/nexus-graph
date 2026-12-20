@@ -196,7 +196,25 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   }
 
   Future<void> _handleAddEdge({String? presetTargetId}) async {
-    if (_users.length < 2) return;
+    if (_users.length < 2) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: NexusColors.cardElevated,
+            content: const Text(
+              'Add at least 2 users first (click "+ Add Node" to add a friend) before connecting an edge.',
+              style: TextStyle(color: NexusColors.textPrimary),
+            ),
+            action: SnackBarAction(
+              label: '+ Add Node',
+              textColor: NexusColors.cyan,
+              onPressed: _handleAddNode,
+            ),
+          ),
+        );
+      }
+      return;
+    }
     String? userA;
     String? userB;
     int weight = 8;

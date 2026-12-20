@@ -128,7 +128,9 @@ class _AddEdgeDialogState extends State<AddEdgeDialog> {
   @override
   void initState() {
     super.initState();
-    _userA = widget.initialSourceId;
+    _userA = widget.users.any((u) => u.id == widget.initialSourceId)
+        ? widget.initialSourceId
+        : widget.users.first.id;
     _userB = widget.users.firstWhere((u) => u.id != _userA).id;
   }
 
