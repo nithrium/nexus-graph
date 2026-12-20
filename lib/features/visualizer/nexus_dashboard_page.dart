@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/data/seed_graph_data.dart';
 import '../../core/graph/graph_ds_engine.dart';
@@ -9,6 +10,7 @@ import '../../core/models/graph_models.dart';
 import '../../core/services/graph_repository.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_icon.dart';
+import '../auth/auth_dialog.dart';
 import 'widgets/ds_inspector_sheet.dart';
 import 'widgets/graph_studio_dialogs.dart';
 import 'widgets/how_friends_connect_dialog.dart';
@@ -43,17 +45,41 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   int _stepIndex = 0;
   bool _isPlaying = false;
   Timer? _playTimer;
+  StreamSubscription<AuthState>? _authSub;
+
+  Set<String> get _ownedNodeIds {
+    if (!_isLiveSupabase) {
+      return _users.map((u) => u.id).toSet();
+    }
+    final uid = _repo.currentAuthUser?.id;
+    if (uid == null) return const {};
+    return _users.where((u) => u.ownerId == uid).map((u) => u.id).toSet();
+  }
 
   @override
   void initState() {
     super.initState();
+    _authSub = _repo.authStateChanges.listen((_) {
+      if (mounted) setState(() {});
+    });
     _loadInitialGraph();
   }
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _playTimer?.cancel();
     super.dispose();
+  }
+
+  Future<bool> _ensureAuthenticated() async {
+    if (!_isLiveSupabase || _repo.currentAuthUser != null) return true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AuthDialog(repo: _repo),
+    );
+    if (mounted) setState(() {});
+    return ok == true;
   }
 
   Future<void> _loadInitialGraph() async {
@@ -146,6 +172,8 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   }
 
   Future<void> _handleAddNode() async {
+    if (!await _ensureAuthenticated()) return;
+    if (!mounted) return;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => const AddNodeDialog(),
@@ -230,8 +258,15 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   }
 
   Future<void> _handleEditOrDeleteSourceNode() async {
+    if (!await _ensureAuthenticated()) return;
     final user = _engine.usersById[_sourceUserId];
-    if (user == null) return;
+    if (user == null || !mounted) return;
+    if (!_ownedNodeIds.contains(user.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You can only edit or delete your own node.')),
+      );
+      return;
+    }
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => EditNodeDialog(user: user),
@@ -279,6 +314,8 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
   }
 
   Future<void> _handleAddEdge({String? presetTargetId}) async {
+    if (!await _ensureAuthenticated()) return;
+    if (!mounted) return;
     if (_users.length < 2) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -432,6 +469,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                 result: _result,
                                 edges: _edges,
                                 usersById: _engine.usersById,
+                                ownedNodeIds: _ownedNodeIds,
                                 onConnectFriend: (id) => _handleAddEdge(presetTargetId: id),
                                 onEditEdge: _handleEditEdge,
                                 onDisconnectEdge: _handleDeleteEdge,
@@ -469,6 +507,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                                       result: _result,
                                       edges: _edges,
                                       usersById: _engine.usersById,
+                                      ownedNodeIds: _ownedNodeIds,
                                       onConnectFriend: (id) =>
                                           _handleAddEdge(presetTargetId: id),
                                       onEditEdge: _handleEditEdge,
@@ -644,6 +683,22 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                   );
                 },
               ),
+              if (_isLiveSupabase)
+                _actionButton(
+                  label: _repo.currentAuthUser == null ? 'Sign In' : 'Sign Out',
+                  color: _repo.currentAuthUser == null ? NexusColors.cyan : NexusColors.rose,
+                  onTap: () async {
+                    if (_repo.currentAuthUser == null) {
+                      await showDialog<bool>(
+                        context: context,
+                        builder: (_) => AuthDialog(repo: _repo),
+                      );
+                    } else {
+                      await _repo.signOut();
+                    }
+                    if (mounted) setState(() {});
+                  },
+                ),
             ],
           ),
         ],
@@ -914,15 +969,26 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
-                    onPressed: _users.isEmpty ? null : _handleEditOrDeleteSourceNode,
-                    icon: const Icon(Icons.edit_outlined, size: 15),
-                    label: const Text(
-                      'Edit Node',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    onPressed: _ownedNodeIds.contains(_sourceUserId)
+                        ? _handleEditOrDeleteSourceNode
+                        : null,
+                    icon: Icon(
+                      _ownedNodeIds.contains(_sourceUserId)
+                          ? Icons.edit_outlined
+                          : Icons.lock_outline,
+                      size: 15,
+                    ),
+                    label: Text(
+                      _ownedNodeIds.contains(_sourceUserId)
+                          ? 'Edit Node'
+                          : 'Owner Only',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: NexusColors.cardDark,
                       foregroundColor: NexusColors.amber,
+                      disabledBackgroundColor: NexusColors.cardDark.withValues(alpha: 0.5),
+                      disabledForegroundColor: NexusColors.textMuted,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

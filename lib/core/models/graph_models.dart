@@ -74,6 +74,7 @@ extension TraversalAlgorithmMeta on TraversalAlgorithm {
 
 class GraphUser {
   final String id;
+  final String? ownerId;
   final String handle;
   final String displayName;
   final String roleTitle;
@@ -85,6 +86,7 @@ class GraphUser {
 
   GraphUser({
     required this.id,
+    this.ownerId,
     required this.handle,
     required this.displayName,
     required this.roleTitle,
@@ -107,6 +109,7 @@ class GraphUser {
     final rawInterests = json['interests'];
     return GraphUser(
       id: json['id'] as String,
+      ownerId: json['owner_id'] as String?,
       handle: (json['handle'] ?? '') as String,
       displayName: (json['display_name'] ?? 'Unknown') as String,
       roleTitle: (json['role_title'] ?? 'Member') as String,
@@ -122,6 +125,7 @@ class GraphUser {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (ownerId != null) 'owner_id': ownerId,
         'handle': handle,
         'display_name': displayName,
         'role_title': roleTitle,

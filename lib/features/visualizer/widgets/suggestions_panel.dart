@@ -9,6 +9,7 @@ class SuggestionsPanel extends StatelessWidget {
   final TraversalResult? result;
   final List<GraphEdge> edges;
   final Map<String, GraphUser> usersById;
+  final Set<String> ownedNodeIds;
   final ValueChanged<String> onConnectFriend;
   final ValueChanged<GraphEdge> onEditEdge;
   final ValueChanged<String> onDisconnectEdge;
@@ -20,6 +21,7 @@ class SuggestionsPanel extends StatelessWidget {
     required this.result,
     required this.edges,
     required this.usersById,
+    required this.ownedNodeIds,
     required this.onConnectFriend,
     required this.onEditEdge,
     required this.onDisconnectEdge,
@@ -141,9 +143,12 @@ class SuggestionsPanel extends StatelessWidget {
                                 edge.userA == sourceId ? edge.userB : edge.userA;
                             final friend = usersById[friendId];
                             if (friend == null) return const SizedBox.shrink();
+                            final canModifyEdge = ownedNodeIds.contains(edge.userA) ||
+                                ownedNodeIds.contains(edge.userB);
                             return _DirectFriendCard(
                               friend: friend,
                               edge: edge,
+                              canModify: canModifyEdge,
                               onEdit: () => onEditEdge(edge),
                               onDisconnect: () => onDisconnectEdge(edge.id),
                             );
@@ -162,12 +167,14 @@ class SuggestionsPanel extends StatelessWidget {
 class _DirectFriendCard extends StatelessWidget {
   final GraphUser friend;
   final GraphEdge edge;
+  final bool canModify;
   final VoidCallback onEdit;
   final VoidCallback onDisconnect;
 
   const _DirectFriendCard({
     required this.friend,
     required this.edge,
+    required this.canModify,
     required this.onEdit,
     required this.onDisconnect,
   });
@@ -229,25 +236,27 @@ class _DirectFriendCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onEdit,
-            style: TextButton.styleFrom(
-              foregroundColor: NexusColors.cyan,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              minimumSize: Size.zero,
+          if (canModify) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: onEdit,
+              style: TextButton.styleFrom(
+                foregroundColor: NexusColors.cyan,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                minimumSize: Size.zero,
+              ),
+              child: const Text('Edit', style: TextStyle(fontSize: 11.5)),
             ),
-            child: const Text('Edit', style: TextStyle(fontSize: 11.5)),
-          ),
-          TextButton(
-            onPressed: onDisconnect,
-            style: TextButton.styleFrom(
-              foregroundColor: NexusColors.rose,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              minimumSize: Size.zero,
+            TextButton(
+              onPressed: onDisconnect,
+              style: TextButton.styleFrom(
+                foregroundColor: NexusColors.rose,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                minimumSize: Size.zero,
+              ),
+              child: const Text('Remove', style: TextStyle(fontSize: 11.5)),
             ),
-            child: const Text('Remove', style: TextStyle(fontSize: 11.5)),
-          ),
+          ],
         ],
       ),
     );

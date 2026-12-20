@@ -18,6 +18,7 @@ create extension if not exists "pgcrypto";
 -- ----------------------------------------------------------------------------
 create table if not exists public.graph_users (
   id uuid primary key default gen_random_uuid(),
+  owner_id uuid references auth.users(id) on delete set null,
   handle text not null unique,
   display_name text not null,
   role_title text not null default 'Member',
@@ -89,23 +90,23 @@ create policy "Allow public read graph_users"
   using (true);
 
 drop policy if exists "Allow public insert graph_users" on public.graph_users;
-create policy "Allow public insert graph_users"
+create policy "Allow owner insert graph_users"
   on public.graph_users for insert
-  to anon, authenticated
-  with check (char_length(display_name) >= 2 and char_length(handle) >= 2);
+  to authenticated
+  with check ((select auth.uid()) = owner_id and char_length(display_name) >= 2 and char_length(handle) >= 2);
 
 drop policy if exists "Allow public update graph_users" on public.graph_users;
-create policy "Allow public update graph_users"
+create policy "Allow owner update graph_users"
   on public.graph_users for update
-  to anon, authenticated
-  using (true)
-  with check (char_length(display_name) >= 2);
+  to authenticated
+  using ((select auth.uid()) = owner_id)
+  with check ((select auth.uid()) = owner_id and char_length(display_name) >= 2);
 
 drop policy if exists "Allow public delete graph_users" on public.graph_users;
-create policy "Allow public delete graph_users"
+create policy "Allow owner delete graph_users"
   on public.graph_users for delete
-  to anon, authenticated
-  using (true);
+  to authenticated
+  using ((select auth.uid()) = owner_id);
 
 drop policy if exists "Allow public read friendships" on public.friendships;
 create policy "Allow public read friendships"
@@ -114,16 +115,30 @@ create policy "Allow public read friendships"
   using (true);
 
 drop policy if exists "Allow public insert friendships" on public.friendships;
-create policy "Allow public insert friendships"
+create policy "Allow member insert friendships"
   on public.friendships for insert
-  to anon, authenticated
-  with check (user_a < user_b and weight between 1 and 10);
+  to authenticated
+  with check (
+    user_a < user_b
+    and weight between 1 and 10
+    and exists (
+      select 1 from public.graph_users u
+      where (u.id = user_a or u.id = user_b)
+        and u.owner_id = (select auth.uid())
+    )
+  );
 
 drop policy if exists "Allow public delete friendships" on public.friendships;
-create policy "Allow public delete friendships"
+create policy "Allow member delete friendships"
   on public.friendships for delete
-  to anon, authenticated
-  using (true);
+  to authenticated
+  using (
+    exists (
+      select 1 from public.graph_users u
+      where (u.id = user_a or u.id = user_b)
+        and u.owner_id = (select auth.uid())
+    )
+  );
 
 drop policy if exists "Allow public read traversal_runs" on public.traversal_runs;
 create policy "Allow public read traversal_runs"

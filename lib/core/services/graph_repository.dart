@@ -25,6 +25,36 @@ class GraphRepository {
   SupabaseClient? get _client =>
       AppConfig.isSupabaseConfigured ? Supabase.instance.client : null;
 
+  User? get currentAuthUser => _client?.auth.currentUser;
+
+  Stream<AuthState> get authStateChanges =>
+      _client?.auth.onAuthStateChange ?? const Stream.empty();
+
+  Future<void> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final client = _client;
+    if (client == null) return;
+    await client.auth.signInWithPassword(email: email, password: password);
+  }
+
+  Future<bool> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final client = _client;
+    if (client == null) return true;
+    final res = await client.auth.signUp(email: email, password: password);
+    return res.session != null;
+  }
+
+  Future<void> signOut() async {
+    final client = _client;
+    if (client == null) return;
+    await client.auth.signOut();
+  }
+
   Future<GraphLoadPayload> loadGraph() async {
     final client = _client;
     if (client == null) {
@@ -83,6 +113,7 @@ class GraphRepository {
         '${handle.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '_')}_${_uuid.v4().substring(0, 4)}';
     final user = GraphUser(
       id: _uuid.v4(),
+      ownerId: _client?.auth.currentUser?.id,
       handle: cleanHandle,
       displayName: displayName,
       roleTitle: roleTitle,
@@ -166,6 +197,7 @@ class GraphRepository {
   }) async {
     final updated = GraphUser(
       id: existing.id,
+      ownerId: existing.ownerId,
       handle: existing.handle,
       displayName: displayName,
       roleTitle: roleTitle,
