@@ -319,13 +319,26 @@ class _GraphPainter extends CustomPainter {
       userMap[u.id] = u;
     }
 
+    final visitedIds = currentStep?.visitedIds ?? const <String>{};
+    final frontierIds = currentStep?.frontierIds.toSet() ?? const <String>{};
+    final currentNodeId = currentStep?.currentNodeId;
+
     final shortestEdgeKeys = <String>{};
-    for (var i = 0; i + 1 < shortestPath.length; i++) {
-      shortestEdgeKeys.add(GraphEdge.edgeKey(shortestPath[i], shortestPath[i + 1]));
+    if (shortestPath.length > 1 && visitedIds.containsAll(shortestPath)) {
+      for (var i = 0; i + 1 < shortestPath.length; i++) {
+        shortestEdgeKeys.add(GraphEdge.edgeKey(shortestPath[i], shortestPath[i + 1]));
+      }
     }
 
     final discoveredEdges = currentStep?.discoveredEdgeKeys ?? const <String>{};
     final activeEdgeKey = currentStep?.activeEdgeKey;
+    final directedMap = <String, List<String>>{};
+    for (final d in currentStep?.directedEdges ?? const <String>[]) {
+      final parts = d.split('->');
+      if (parts.length == 2) {
+        directedMap[GraphEdge.edgeKey(parts[0], parts[1])] = parts;
+      }
+    }
 
     // 1. Draw Edges
     for (final edge in edges) {
@@ -372,9 +385,25 @@ class _GraphPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(p1, p2, linePaint);
 
-      // Animated travelling energy pulse along shortest / active path
+      // Animated travelling energy pulse along shortest / active path in exact direction
       if (isShortest || isActive) {
-        final travel = Offset.lerp(p1, p2, pulseValue)!;
+        final dirPair = directedMap[key];
+        final fromPos = (isActive &&
+                currentStep?.activeFromId != null &&
+                userPositions[currentStep!.activeFromId!] != null)
+            ? userPositions[currentStep!.activeFromId!]!
+            : (dirPair != null && userPositions[dirPair[0]] != null
+                ? userPositions[dirPair[0]]!
+                : p1);
+        final toPos = (isActive &&
+                currentStep?.activeToId != null &&
+                userPositions[currentStep!.activeToId!] != null)
+            ? userPositions[currentStep!.activeToId!]!
+            : (dirPair != null && userPositions[dirPair[1]] != null
+                ? userPositions[dirPair[1]]!
+                : p2);
+
+        final travel = Offset.lerp(fromPos, toPos, pulseValue)!;
         canvas.drawCircle(
           travel,
           4.2,
@@ -387,6 +416,21 @@ class _GraphPainter extends CustomPainter {
           2.6,
           Paint()..color = isActive ? NexusColors.amber : NexusColors.emerald,
         );
+      }
+
+      // Directional arrowhead for discovered BFS / DFS tree edges
+      if (isDiscovered || isActive) {
+        final dirPair = directedMap[key];
+        if (dirPair != null &&
+            userPositions[dirPair[0]] != null &&
+            userPositions[dirPair[1]] != null) {
+          _drawArrowhead(
+            canvas,
+            userPositions[dirPair[0]]!,
+            userPositions[dirPair[1]]!,
+            edgeColor,
+          );
+        }
       }
 
       // Weight pill on highlighted or hovered edges
@@ -416,18 +460,15 @@ class _GraphPainter extends CustomPainter {
     }
 
     // 2. Draw Nodes
-    final visitedIds = currentStep?.visitedIds ?? const <String>{};
-    final frontierIds = currentStep?.frontierIds.toSet() ?? const <String>{};
-    final currentNodeId = currentStep?.currentNodeId;
-
     for (final user in users) {
       final center = userPositions[user.id]!;
       final isSource = user.id == sourceUserId;
-      final isTarget = user.id == targetUserId;
+      final isTarget = user.id == targetUserId && visitedIds.contains(user.id);
       final isCurrent = user.id == currentNodeId;
       final isFrontier = frontierIds.contains(user.id);
       final isVisited = visitedIds.contains(user.id);
-      final isTopSuggestion = topSuggestionIds.contains(user.id);
+      final isTopSuggestion =
+          topSuggestionIds.contains(user.id) && visitedIds.contains(user.id);
       final isHovered = user.id == hoveredNodeId;
 
       Color accent = HSLColor.fromAHSL(1, user.avatarHue.toDouble(), 0.78, 0.56).toColor();
@@ -558,6 +599,30 @@ class _GraphPainter extends CustomPainter {
         ),
       );
     }
+  }
+
+  void _drawArrowhead(Canvas canvas, Offset from, Offset to, Color color) {
+    final angle = math.atan2(to.dy - from.dy, to.dx - from.dx);
+    const nodeStopOffset = 24.0;
+    const arrowSize = 9.0;
+    final tip = Offset(
+      to.dx - math.cos(angle) * nodeStopOffset,
+      to.dy - math.sin(angle) * nodeStopOffset,
+    );
+    final left = Offset(
+      tip.dx - arrowSize * math.cos(angle - math.pi / 6),
+      tip.dy - arrowSize * math.sin(angle - math.pi / 6),
+    );
+    final right = Offset(
+      tip.dx - arrowSize * math.cos(angle + math.pi / 6),
+      tip.dy - arrowSize * math.sin(angle + math.pi / 6),
+    );
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(left.dx, left.dy)
+      ..lineTo(right.dx, right.dy)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   void _drawGrid(Canvas canvas, Size size) {

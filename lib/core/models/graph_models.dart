@@ -175,7 +175,10 @@ class TraversalStep {
   final List<String> frontierIds;
   final Set<String> visitedIds;
   final Set<String> discoveredEdgeKeys;
+  final List<String> directedEdges;
   final String? activeEdgeKey;
+  final String? activeFromId;
+  final String? activeToId;
   final String description;
   final String structureSnapshot;
 
@@ -185,7 +188,10 @@ class TraversalStep {
     required this.frontierIds,
     required this.visitedIds,
     required this.discoveredEdgeKeys,
+    this.directedEdges = const [],
     required this.activeEdgeKey,
+    this.activeFromId,
+    this.activeToId,
     required this.description,
     required this.structureSnapshot,
   });

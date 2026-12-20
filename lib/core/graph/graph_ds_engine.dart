@@ -243,6 +243,7 @@ class SocialGraphEngine {
     final depth = <String, int>{sourceId: 0};
     final parent = <String, String?>{sourceId: null};
     final discoveredEdges = <String>{};
+    final directedEdges = <String>[];
     final visitedOrder = <String>[];
 
     steps.add(
@@ -274,6 +275,7 @@ class SocialGraphEngine {
           parent[next] = current;
           queue.add(next);
           discoveredEdges.add(edgeKey);
+          directedEdges.add('$current->$next');
 
           steps.add(
             TraversalStep(
@@ -282,7 +284,10 @@ class SocialGraphEngine {
               frontierIds: queue.toList(),
               visitedIds: Set.from(visited),
               discoveredEdgeKeys: Set.from(discoveredEdges),
+              directedEdges: List.from(directedEdges),
               activeEdgeKey: edgeKey,
+              activeFromId: current,
+              activeToId: next,
               description:
                   'Level ${currentDepth + 1}: ${_name(current)} → discovered ${_name(next)} (w=${adj.weight}).',
               structureSnapshot: 'Queue: [${_names(queue)}]',
@@ -327,6 +332,7 @@ class SocialGraphEngine {
     final parent = <String, String?>{sourceId: null};
     final depth = <String, int>{sourceId: 0};
     final discoveredEdges = <String>{};
+    final directedEdges = <String>[];
     final visitedOrder = <String>[];
 
     steps.add(
@@ -353,6 +359,7 @@ class SocialGraphEngine {
       if (prev != null) {
         activeKey = GraphEdge.edgeKey(prev, current);
         discoveredEdges.add(activeKey);
+        directedEdges.add('$prev->$current');
       }
 
       final neighbors = (adjacencyList[current] ?? const <AdjacencyEntry>[])
@@ -375,7 +382,10 @@ class SocialGraphEngine {
           frontierIds: activeStack,
           visitedIds: Set.from(visited),
           discoveredEdgeKeys: Set.from(discoveredEdges),
+          directedEdges: List.from(directedEdges),
           activeEdgeKey: activeKey,
+          activeFromId: prev,
+          activeToId: current,
           description:
               'Pop ${_name(current)} (depth ${depth[current] ?? 0}) • Visited: ${_names(visitedOrder)}',
           structureSnapshot: 'Stack: [${_names(activeStack)}]',
@@ -419,6 +429,7 @@ class SocialGraphEngine {
     final parent = <String, String?>{sourceId: null};
     final visited = <String>{};
     final discoveredEdges = <String>{};
+    final directedEdges = <String>[];
     final visitedOrder = <String>[];
 
     final heap = MinHeap<_DijkstraNode>(
@@ -477,7 +488,10 @@ class SocialGraphEngine {
           frontierIds: heap.toList().map((e) => e.id).toSet().toList(),
           visitedIds: Set.from(visited),
           discoveredEdgeKeys: Set.from(discoveredEdges),
+          directedEdges: List.from(directedEdges),
           activeEdgeKey: activeKey,
+          activeFromId: prev,
+          activeToId: current,
           description:
               'Extract min ${_name(current.id)} (affinity cost ${current.distance.toStringAsFixed(1)}).',
           structureSnapshot: 'MinHeap: [$heapPreview]',
