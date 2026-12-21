@@ -299,11 +299,11 @@ class _SuggestionCard extends StatelessWidget {
 
     final mutualNames = suggestion.mutualFriends
         .take(3)
-        .map((u) => u.displayName.split(' ').first)
+        .map((u) => u.displayName)
         .join(', ');
 
     final pathNodes = suggestion.shortestPathIds
-        .map((id) => usersById[id]?.displayName.split(' ').first ?? '?')
+        .map((id) => usersById[id]?.displayName ?? '?')
         .toList();
 
     return InkWell(

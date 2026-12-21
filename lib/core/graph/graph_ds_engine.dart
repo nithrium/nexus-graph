@@ -702,7 +702,7 @@ class SocialGraphEngine {
   }
 
   String _name(String id) =>
-      usersById[id]?.displayName.split(' ').first ?? id.substring(0, 4);
+      usersById[id]?.displayName ?? id.substring(0, 4);
 
   String _names(Iterable<String> ids) =>
       ids.take(5).map(_name).join(', ') + (ids.length > 5 ? ', …' : '');

@@ -563,11 +563,11 @@ class _GraphPainter extends CustomPainter {
         center - Offset(initialsPainter.width / 2, initialsPainter.height / 2),
       );
 
-      // Name tag below node
-      final firstName = user.displayName.split(' ').first;
+      // Full name tag below node
+      final fullName = user.displayName;
       final labelPainter = TextPainter(
         text: TextSpan(
-          text: firstName,
+          text: fullName,
           style: TextStyle(
             color: isSource || isCurrent || isTarget || isHovered
                 ? NexusColors.textPrimary

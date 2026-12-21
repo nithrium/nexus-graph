@@ -1023,7 +1023,7 @@ class _NexusDashboardPageState extends State<NexusDashboardPage> {
                       _pickingTargetMode
                           ? 'Click Node...'
                           : (_targetUserId != null
-                              ? 'Target: ${_engine.usersById[_targetUserId]?.displayName.split(' ').first ?? ''}'
+                              ? 'Target: ${_engine.usersById[_targetUserId]?.displayName ?? ''}'
                               : 'Pick Target'),
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
